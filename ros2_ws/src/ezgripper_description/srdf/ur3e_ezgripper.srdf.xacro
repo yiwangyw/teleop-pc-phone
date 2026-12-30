@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg name)">
+  <xacro:arg name="name" default="ur3e"/>
+
+  <group name="ur_manipulator">
+    <chain base_link="base_link" tip_link="ezgripper_tcp"/>
+  </group>
+  <group_state name="home" group="ur_manipulator">
+    <joint name="elbow_joint" value="0"/>
+    <joint name="shoulder_lift_joint" value="-1.5707"/>
+    <joint name="shoulder_pan_joint" value="0"/>
+    <joint name="wrist_1_joint" value="0"/>
+    <joint name="wrist_2_joint" value="0"/>
+    <joint name="wrist_3_joint" value="0"/>
+  </group_state>
+  <group_state name="up" group="ur_manipulator">
+    <joint name="elbow_joint" value="0"/>
+    <joint name="shoulder_lift_joint" value="-1.5707"/>
+    <joint name="shoulder_pan_joint" value="0"/>
+    <joint name="wrist_1_joint" value="-1.5707"/>
+    <joint name="wrist_2_joint" value="0"/>
+    <joint name="wrist_3_joint" value="0"/>
+  </group_state>
+
+  <disable_collisions link1="base_link" link2="base_link_inertia" reason="Adjacent"/>
+  <disable_collisions link1="base_link_inertia" link2="shoulder_link" reason="Adjacent"/>
+  <!-- Preserve the upstream Universal Robots SRDF exclusions. These link
+       pairs cannot collide on the physical wrist but remain close in the
+       conservative primitive collision model. -->
+  <disable_collisions link1="tool0" link2="wrist_1_link" reason="Never"/>
+  <disable_collisions link1="tool0" link2="wrist_2_link" reason="Never"/>
+  <disable_collisions link1="forearm_link" link2="upper_arm_link" reason="Adjacent"/>
+  <disable_collisions link1="forearm_link" link2="wrist_1_link" reason="Adjacent"/>
+  <disable_collisions link1="shoulder_link" link2="upper_arm_link" reason="Adjacent"/>
+  <disable_collisions link1="wrist_1_link" link2="wrist_2_link" reason="Adjacent"/>
+  <disable_collisions link1="wrist_1_link" link2="wrist_3_link" reason="Never"/>
+  <disable_collisions link1="wrist_2_link" link2="wrist_3_link" reason="Adjacent"/>
+  <disable_collisions link1="wrist_3_link" link2="tool0" reason="Adjacent"/>
+  <disable_collisions link1="wrist_2_link" link2="ezgripper_mount" reason="Never"/>
+  <disable_collisions link1="wrist_3_link" link2="ezgripper_mount" reason="Adjacent"/>
+  <!-- The body is rigidly attached to wrist_3 through tool0 and the mount.
+       Its conservative finger-sweep box stays within the Servo proximity
+       threshold of the wrist, so treating this fixed pair as self-collision
+       permanently decelerates Cartesian teleoperation. -->
+  <disable_collisions link1="wrist_3_link" link2="ezgripper_body" reason="Adjacent"/>
+  <disable_collisions link1="tool0" link2="ezgripper_mount" reason="Adjacent"/>
+  <disable_collisions link1="ezgripper_mount" link2="ezgripper_body" reason="Adjacent"/>
+  <disable_collisions link1="ezgripper_body" link2="ezgripper_tcp" reason="Adjacent"/>
+</robot>

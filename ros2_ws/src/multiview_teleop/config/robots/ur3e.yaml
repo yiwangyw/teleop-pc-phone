@@ -1,0 +1,47 @@
+robot_id: ur3e
+display_name: UR3e
+backend: ur_ros2
+orientation_representation: quaternion_xyzw
+
+# UR e-Series joints permit a nominal +/- 360 degree range. These values are
+# the single GUI/profile source; controller and safety limits remain authoritative.
+joints:
+  - name: shoulder_pan_joint
+    display_name: J1
+    position_min: -6.283185307179586
+    position_max: 6.283185307179586
+  - name: shoulder_lift_joint
+    display_name: J2
+    position_min: -6.283185307179586
+    position_max: 6.283185307179586
+  - name: elbow_joint
+    display_name: J3
+    position_min: -6.283185307179586
+    position_max: 6.283185307179586
+  - name: wrist_1_joint
+    display_name: J4
+    position_min: -6.283185307179586
+    position_max: 6.283185307179586
+  - name: wrist_2_joint
+    display_name: J5
+    position_min: -6.283185307179586
+    position_max: 6.283185307179586
+  - name: wrist_3_joint
+    display_name: J6
+    position_min: -6.283185307179586
+    position_max: 6.283185307179586
+
+capabilities:
+  target_pose_command: true
+  hold: true
+  clear_pending_commands: true
+  speed_scale: true
+  joint_telemetry: true
+
+# Legacy bounds for callers that explicitly use a bounded robot descriptor.
+# Desktop and phone compositions omit this box; changing these values does not
+# constrain either teleop UI. Robot safety planes and driver limits still apply.
+workspace:
+  x: [-0.60, -0.10]
+  y: [-0.52, 0.30]
+  z: [-0.12, 0.66]

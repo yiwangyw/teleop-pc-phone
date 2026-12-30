@@ -1,0 +1,147 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg name)">
+  <xacro:arg name="name" default="ur3e"/>
+  <xacro:arg name="ur_type" default="ur3e"/>
+  <xacro:arg name="tf_prefix" default=""/>
+  <xacro:arg name="joint_limit_params" default="$(find ur_description)/config/$(arg ur_type)/joint_limits.yaml"/>
+  <xacro:arg name="kinematics_params" default="$(find ur_description)/config/$(arg ur_type)/default_kinematics.yaml"/>
+  <xacro:arg name="physical_params" default="$(find ur_description)/config/$(arg ur_type)/physical_parameters.yaml"/>
+  <xacro:arg name="visual_params" default="$(find ur_description)/config/$(arg ur_type)/visual_parameters.yaml"/>
+  <xacro:arg name="tcp_params_file" default="$(find ezgripper_description)/config/ezgripper_tcp_v1.yaml"/>
+  <xacro:arg name="transmission_hw_interface" default=""/>
+  <xacro:arg name="safety_limits" default="false"/>
+  <xacro:arg name="safety_pos_margin" default="0.15"/>
+  <xacro:arg name="safety_k_position" default="20"/>
+  <xacro:arg name="headless_mode" default="false"/>
+  <xacro:arg name="robot_ip" default="0.0.0.0"/>
+  <xacro:arg name="script_filename" default=""/>
+  <xacro:arg name="output_recipe_filename" default=""/>
+  <xacro:arg name="input_recipe_filename" default=""/>
+  <xacro:arg name="reverse_ip" default="0.0.0.0"/>
+  <xacro:arg name="script_command_port" default="50004"/>
+  <xacro:arg name="reverse_port" default="50001"/>
+  <xacro:arg name="script_sender_port" default="50002"/>
+  <xacro:arg name="trajectory_port" default="50003"/>
+  <xacro:arg name="use_tool_communication" default="false"/>
+  <xacro:arg name="tool_voltage" default="0"/>
+  <xacro:arg name="tool_parity" default="0"/>
+  <xacro:arg name="tool_baud_rate" default="115200"/>
+  <xacro:arg name="tool_stop_bits" default="1"/>
+  <xacro:arg name="tool_rx_idle_chars" default="1.5"/>
+  <xacro:arg name="tool_tx_idle_chars" default="3.5"/>
+  <xacro:arg name="tool_device_name" default="/tmp/ttyUR"/>
+  <xacro:arg name="tool_tcp_port" default="54321"/>
+  <xacro:arg name="use_mock_hardware" default="false"/>
+  <xacro:arg name="mock_sensor_commands" default="false"/>
+  <xacro:arg name="initial_positions_file" default="$(find ur_description)/config/initial_positions.yaml"/>
+
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+  <xacro:include filename="$(find ur_robot_driver)/urdf/ur.ros2_control.xacro"/>
+  <xacro:include filename="$(find ur_description)/urdf/inc/ur_transmissions.xacro"/>
+
+  <xacro:property name="initial_positions_file_value" value="$(arg initial_positions_file)"/>
+  <xacro:property name="tcp_data" value="${xacro.load_yaml('$(arg tcp_params_file)')}"/>
+  <xacro:property name="tcp_translation" value="${tcp_data['transform']['translation']}"/>
+  <xacro:property name="tcp_rpy" value="${tcp_data['transform']['rotation_rpy_rad']}"/>
+
+  <link name="world"/>
+  <xacro:ur_robot
+    name="$(arg name)"
+    tf_prefix="$(arg tf_prefix)"
+    parent="world"
+    joint_limits_parameters_file="$(arg joint_limit_params)"
+    kinematics_parameters_file="$(arg kinematics_params)"
+    physical_parameters_file="$(arg physical_params)"
+    visual_parameters_file="$(arg visual_params)"
+    safety_limits="$(arg safety_limits)"
+    safety_pos_margin="$(arg safety_pos_margin)"
+    safety_k_position="$(arg safety_k_position)">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:ur_robot>
+
+  <!--
+    Fixed Gen2 Dual single-mount model. Dimensions come from the official CAD
+    bounds and published 145 mm opening / 30 x 50 mm pads. Every primitive is
+    inflated by 5 mm per exposed side. The model intentionally represents the
+    complete finger sweep instead of an articulated instantaneous state.
+  -->
+  <link name="ezgripper_mount">
+    <visual>
+      <origin xyz="0 0 -0.178" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.050" length="0.040"/></geometry>
+      <material name="ezgripper_mount_gray"><color rgba="0.32 0.34 0.38 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.178" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.055" length="0.050"/></geometry>
+    </collision>
+  </link>
+  <joint name="ezgripper_mount_joint" type="fixed">
+    <parent link="tool0"/>
+    <child link="ezgripper_mount"/>
+    <origin
+      xyz="${tcp_translation['x']} ${tcp_translation['y']} ${tcp_translation['z']}"
+      rpy="${tcp_rpy['roll']} ${tcp_rpy['pitch']} ${tcp_rpy['yaw']}"/>
+  </joint>
+
+  <link name="ezgripper_body">
+    <visual>
+      <origin xyz="0 0 -0.125" rpy="0 0 0"/>
+      <geometry><box size="0.087 0.082 0.075"/></geometry>
+      <material name="ezgripper_palm_blue"><color rgba="0.12 0.30 0.62 1"/></material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 -0.035" rpy="0 0 0"/>
+      <geometry><box size="0.175 0.050 0.170"/></geometry>
+      <material name="ezgripper_finger_gray"><color rgba="0.45 0.47 0.52 0.55"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.125" rpy="0 0 0"/>
+      <geometry><box size="0.097 0.092 0.085"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 -0.035" rpy="0 0 0"/>
+      <geometry><box size="0.185 0.060 0.180"/></geometry>
+    </collision>
+  </link>
+  <joint name="ezgripper_body_joint" type="fixed">
+    <parent link="ezgripper_mount"/>
+    <child link="ezgripper_body"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="ezgripper_tcp"/>
+  <joint name="ezgripper_tcp_joint" type="fixed">
+    <parent link="ezgripper_body"/>
+    <child link="ezgripper_tcp"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:ur_ros2_control
+    name="$(arg name)"
+    tf_prefix="$(arg tf_prefix)"
+    kinematics_parameters_file="$(arg kinematics_params)"
+    transmission_hw_interface="$(arg transmission_hw_interface)"
+    use_mock_hardware="$(arg use_mock_hardware)"
+    mock_sensor_commands="$(arg mock_sensor_commands)"
+    headless_mode="$(arg headless_mode)"
+    initial_positions="${xacro.load_yaml(initial_positions_file_value)}"
+    use_tool_communication="$(arg use_tool_communication)"
+    tool_voltage="$(arg tool_voltage)"
+    tool_parity="$(arg tool_parity)"
+    tool_baud_rate="$(arg tool_baud_rate)"
+    tool_stop_bits="$(arg tool_stop_bits)"
+    tool_rx_idle_chars="$(arg tool_rx_idle_chars)"
+    tool_tx_idle_chars="$(arg tool_tx_idle_chars)"
+    tool_device_name="$(arg tool_device_name)"
+    tool_tcp_port="$(arg tool_tcp_port)"
+    robot_ip="$(arg robot_ip)"
+    script_filename="$(arg script_filename)"
+    output_recipe_filename="$(arg output_recipe_filename)"
+    input_recipe_filename="$(arg input_recipe_filename)"
+    reverse_ip="$(arg reverse_ip)"
+    script_command_port="$(arg script_command_port)"
+    reverse_port="$(arg reverse_port)"
+    script_sender_port="$(arg script_sender_port)"
+    trajectory_port="$(arg trajectory_port)"/>
+</robot>

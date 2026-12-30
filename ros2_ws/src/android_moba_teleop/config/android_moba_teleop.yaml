@@ -1,0 +1,50 @@
+# Final-system configuration. Generate the TLS files with
+# scripts/provision_android_moba_tls.sh and replace the camera/calibration
+# identifiers only with values measured from the fixed Android phone.
+multiview_application_file: project://ros2_ws/src/multiview_teleop/config/application.yaml
+
+server:
+  bind_host: 0.0.0.0
+  port: 8765
+  certificate_file: project://.secrets/android_moba_teleop/server.crt
+  private_key_file: project://.secrets/android_moba_teleop/server.key
+  auth_token_file: project://.secrets/android_moba_teleop/operator.token
+  # Allow up to three minutes for a temporarily interrupted phone control link.
+  # The separate 0.5 s input lease below disarms motion long before this timeout.
+  # HOLD/disconnect request the existing backend stop/deceleration path.
+  heartbeat_timeout_s: 180.0
+  max_message_bytes: 65536
+  feedback_hz: 10.0
+
+phone_camera:
+  # Camera2/CameraX physical camera ID reported by the app.
+  physical_camera_id: "0"
+  # Fallback values for configuration validation. At runtime the authoritative
+  # dimensions are read from intrinsics_file and returned to the Android app.
+  width: 1920
+  height: 1080
+  optical_frame: android_phone_camera_optical_frame
+  intrinsics_file: project://calibration/android_phone/android_phone_intrinsics.yaml
+  handeye_calibration_file: project://calibration/android_phone/runtime_home/.ros2/easy_handeye2/calibrations/ur3e_android_phone.calib
+  # Fixed landscape display: checked against CameraX's actual image-to-view map.
+  display_rotation_degrees_cw: 0
+
+control:
+  # Maximum slider velocity along the camera optical axis.
+  depth_speed_m_s: 0.05
+  # Slower Pitch/Yaw buttons at 10 deg/s; preserve 1:1 Roll finger displacement.
+  pitch_speed_rad_s: 0.1745329252
+  yaw_speed_rad_s: 0.1745329252
+  roll_sensitivity: 1.0
+  # Reference: E aligned to V, approach +Z toward observer. Up tilts +Z up.
+  pitch_sign: -1
+  yaw_sign: 1
+  roll_sign: 1
+  # EZGripper body/finger sweep is longitudinal along TCP Z, not keyboard Roll X.
+  roll_axis: [0.0, 0.0, 1.0]
+  # Retain the original combined limits for Roll; Pitch/Yaw use the rates above.
+  max_increment_rad: 0.0349066
+  max_angular_speed_rad_s: 1.0
+  pause_reset_s: 0.10
+  # Motion lease is independent of the longer WebSocket reconnect timeout.
+  input_timeout_s: 0.5

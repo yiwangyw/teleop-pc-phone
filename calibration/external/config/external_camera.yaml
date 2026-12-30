@@ -1,0 +1,42 @@
+apriltag_tf_tracker:
+  ros__parameters:
+    camera_device: /dev/v4l/by-id/REPLACE_TOP
+    frame_width: 1920
+    frame_height: 1080
+    fps: 30.0
+    intrinsics_file: ""
+    camera_frame: camera_video2_optical_frame
+    tag_frame: tag_0
+    tag_family: tag36h11
+    tag_id: 0
+    tag_size_m: 0.080
+    axis_length_m: 0.050
+    max_reprojection_error_px: 2.0
+    max_detection_age_s: 0.5
+    show_preview: true
+
+confirmed_moveit_sampler:
+  ros__parameters:
+    base_frame: base
+    effector_frame: ezgripper_tcp
+    tcp_frame_valid_topic: /ezgripper/tcp_frame_valid
+    planning_group: ur_manipulator
+    move_group_action: /move_action
+    execute_action: /execute_trajectory
+    controller_manager_service: /controller_manager/list_controllers
+    required_controller: scaled_joint_trajectory_controller
+    robot_program_topic: /io_and_status_controller/robot_program_running
+    tracker_health_service: /external_calibration/tracker_ready
+    take_sample_service: /easy_handeye2/calibration/take_sample
+    get_samples_service: /easy_handeye2/calibration/get_sample_list
+    angular_offsets_deg: [15.0, 30.0]
+    velocity_scaling: 0.05
+    acceleration_scaling: 0.05
+    planning_time_s: 10.0
+    planning_attempts: 5
+    position_tolerance_m: 0.002
+    orientation_tolerance_rad: 0.02
+    settle_time_s: 1.5
+    maximum_joint_velocity_rad_s: 0.01
+    joint_goal_tolerance_rad: 0.02
+    feedback_timeout_s: 10.0

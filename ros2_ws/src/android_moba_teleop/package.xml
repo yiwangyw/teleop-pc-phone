@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>android_moba_teleop</name>
+  <version>2.0.0</version>
+  <description>Secure native Android controls for the real UR3e Cartesian teleop stack.</description>
+  <maintainer email="maintainers@example.com">teleop-fps maintainers</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>easy_handeye2</exec_depend>
+  <exec_depend>easy_handeye2_msgs</exec_depend>
+  <exec_depend>ezgripper_description</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>multiview_teleop</exec_depend>
+  <exec_depend>moveit_configs_utils</exec_depend>
+  <exec_depend>moveit_servo</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>teleop_fps_external_calibration</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>ur_moveit_config</exec_depend>
+
+  <test_depend>ament_pytest</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

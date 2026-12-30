@@ -1,0 +1,217 @@
+diff --git a/easy_handeye2/easy_handeye2/handeye_client.py b/easy_handeye2/easy_handeye2/handeye_client.py
+index 6d63028..7d15f60 100644
+--- a/easy_handeye2/easy_handeye2/handeye_client.py
++++ b/easy_handeye2/easy_handeye2/handeye_client.py
+@@ -26,0 +27,2 @@ class HandeyeClient:
++        self.save_samples_client = self.node.create_client(ehm.srv.SaveSamples, hec.SAVE_SAMPLES_TOPIC)
++        self.save_samples_client.wait_for_service()
+@@ -81,0 +84,3 @@ class HandeyeClient:
++    def save_samples(self):
++        return self.save_samples_client.call(ehm.srv.SaveSamples.Request())
++
+diff --git a/easy_handeye2/easy_handeye2/handeye_rqt_calibrator_widget.py b/easy_handeye2/easy_handeye2/handeye_rqt_calibrator_widget.py
+index 4b9738c..cf567ae 100644
+--- a/easy_handeye2/easy_handeye2/handeye_rqt_calibrator_widget.py
++++ b/easy_handeye2/easy_handeye2/handeye_rqt_calibrator_widget.py
+@@ -60,0 +61 @@ class RqtHandeyeCalibratorWidget(QWidget):
++        self._widget.setWindowTitle('Easy Handeye Calibration')
+@@ -70,0 +72,7 @@ class RqtHandeyeCalibratorWidget(QWidget):
++        self.client = None
++        self._update_ui_timer = QTimer(self)
++        self._widget.setEnabled(False)
++        QTimer.singleShot(250, self._initialize_client)
++
++    def _initialize_client(self):
++        """Connect after RQt maps the window and starts its ROS executor."""
+@@ -101 +108,0 @@ class RqtHandeyeCalibratorWidget(QWidget):
+-        self._update_ui_timer = QTimer(self)
+@@ -103,0 +111 @@ class RqtHandeyeCalibratorWidget(QWidget):
++        self._widget.setEnabled(True)
+@@ -208,0 +217 @@ class RqtHandeyeCalibratorWidget(QWidget):
++        previous_count = self._widget.sampleListWidget.count()
+@@ -211,0 +221,5 @@ class RqtHandeyeCalibratorWidget(QWidget):
++        if len(sample_list.samples) != previous_count + 1:
++            self._widget.outputBox.setPlainText(
++                'Sample rejected: robot or tracking TF is unavailable/stale. '
++                'Keep the robot still, wait for Tag tracking, and try again.')
++            return
+@@ -237,2 +251,12 @@ class RqtHandeyeCalibratorWidget(QWidget):
+-        self.client.save()
+-        self._widget.saveButton.setEnabled(False)
++        samples_response = self.client.save_samples()
++        calibration_response = self.client.save()
++        saved = samples_response.success and calibration_response.success
++        if saved:
++            self._node.get_logger().info(
++                'Calibration and raw sample list saved successfully'
++            )
++        else:
++            self._node.get_logger().error(
++                'Could not save both the calibration and raw sample list'
++            )
++        self._widget.saveButton.setEnabled(not saved)
+diff --git a/easy_handeye2/easy_handeye2/handeye_sampler.py b/easy_handeye2/easy_handeye2/handeye_sampler.py
+index 0c5fe05..66a9b2a 100644
+--- a/easy_handeye2/easy_handeye2/handeye_sampler.py
++++ b/easy_handeye2/easy_handeye2/handeye_sampler.py
+@@ -28,0 +29,23 @@ class HandeyeSampler:
++        # The upstream sampler asks for ``now - 200 ms``.  That works for fast
++        # tracking systems, but it races a 5 Hz phone stream: normal transport
++        # jitter can leave the newest camera transform a few milliseconds older
++        # than the requested time.  Keep that behaviour as the default for
++        # existing users and allow low-rate trackers to synchronize at the
++        # newest time covered by both TF streams instead.
++        self.node.declare_parameter('sampling_sync_mode', 'fixed_delay')
++        self.node.declare_parameter('sampling_time_offset_s', 0.2)
++        self.node.declare_parameter('sampling_max_age_s', 1.0)
++        self.sampling_sync_mode = str(
++            self.node.get_parameter('sampling_sync_mode').value).strip()
++        self.sampling_time_offset_s = float(
++            self.node.get_parameter('sampling_time_offset_s').value)
++        self.sampling_max_age_s = float(
++            self.node.get_parameter('sampling_max_age_s').value)
++        if self.sampling_sync_mode not in ('fixed_delay', 'latest_common'):
++            raise ValueError(
++                'sampling_sync_mode must be fixed_delay or latest_common')
++        if self.sampling_time_offset_s < 0.0:
++            raise ValueError('sampling_time_offset_s must be non-negative')
++        if self.sampling_max_age_s <= 0.0:
++            raise ValueError('sampling_max_age_s must be positive')
++
+@@ -87,6 +110,24 @@ class HandeyeSampler:
+-    def _get_transforms(self, time: Optional[rclpy.time.Time] = None) -> Sample | None:
+-        """
+-        Samples the transforms at the given time.
+-        """
+-        if time is None:
+-            time = self.node.get_clock().now() - rclpy.time.Duration(nanoseconds=200000000)
++    def _robot_frames(self) -> tuple[str, str]:
++        if self.handeye_parameters.calibration_type == 'eye_in_hand':
++            return (
++                self.handeye_parameters.robot_base_frame,
++                self.handeye_parameters.robot_effector_frame,
++            )
++        return (
++            self.handeye_parameters.robot_effector_frame,
++            self.handeye_parameters.robot_base_frame,
++        )
++
++    @staticmethod
++    def _stamp_nanoseconds(transform) -> int:
++        stamp = transform.header.stamp
++        return int(stamp.sec) * 1_000_000_000 + int(stamp.nanosec)
++
++    def _lookup_transforms_at(self, time: rclpy.time.Time) -> Sample | None:
++        robot_target, robot_source = self._robot_frames()
++        try:
++            robot = self.tfBuffer.lookup_transform(
++                robot_target, robot_source, time, Duration(seconds=1))
++        except tf2_ros.TransformException as e:
++            self.node.get_logger().error(f'Failed to get the robot transform: {e}')
++            return None
+@@ -94 +134,0 @@ class HandeyeSampler:
+-        # here we trick the library (it is actually made for eye_in_hand only). Trust me, I'm an engineer
+@@ -96,12 +136,7 @@ class HandeyeSampler:
+-            if self.handeye_parameters.calibration_type == 'eye_in_hand':
+-                robot = self.tfBuffer.lookup_transform(self.handeye_parameters.robot_base_frame,
+-                                                       self.handeye_parameters.robot_effector_frame, time,
+-                                                       Duration(seconds=1))
+-            else:
+-                robot = self.tfBuffer.lookup_transform(self.handeye_parameters.robot_effector_frame,
+-                                                       self.handeye_parameters.robot_base_frame, time,
+-                                                       Duration(seconds=1))
+-            tracking = self.tfBuffer.lookup_transform(self.handeye_parameters.tracking_base_frame,
+-                                                      self.handeye_parameters.tracking_marker_frame, time,
+-                                                      Duration(seconds=1))
+-        except tf2_ros.ExtrapolationException as e:
++            tracking = self.tfBuffer.lookup_transform(
++                self.handeye_parameters.tracking_base_frame,
++                self.handeye_parameters.tracking_marker_frame,
++                time,
++                Duration(seconds=1),
++            )
++        except tf2_ros.TransformException as e:
+@@ -115,0 +151,67 @@ class HandeyeSampler:
++    def _get_latest_common_transforms(self) -> Sample | None:
++        """Sample both dynamic TF chains at their newest shared timestamp."""
++        robot_target, robot_source = self._robot_frames()
++        try:
++            latest_robot = self.tfBuffer.lookup_transform(
++                robot_target, robot_source, Time(), Duration(seconds=1))
++        except tf2_ros.TransformException as e:
++            self.node.get_logger().error(f'Failed to get the latest robot transform: {e}')
++            return None
++
++        try:
++            latest_tracking = self.tfBuffer.lookup_transform(
++                self.handeye_parameters.tracking_base_frame,
++                self.handeye_parameters.tracking_marker_frame,
++                Time(),
++                Duration(seconds=1),
++            )
++        except tf2_ros.TransformException as e:
++            self.node.get_logger().error(
++                f'Failed to get the latest tracking transform: {e}')
++            return None
++
++        # A zero stamp denotes an all-static chain and must not force the common
++        # time to epoch zero.  Hand-eye normally has two dynamic chains, but this
++        # also keeps the synchronization mode correct for mixed static/dynamic TF.
++        stamps = [
++            value
++            for value in (
++                self._stamp_nanoseconds(latest_robot),
++                self._stamp_nanoseconds(latest_tracking),
++            )
++            if value > 0
++        ]
++        if not stamps:
++            return self._lookup_transforms_at(Time())
++
++        common_nanoseconds = min(stamps)
++        now_nanoseconds = self.node.get_clock().now().nanoseconds
++        age_s = (now_nanoseconds - common_nanoseconds) / 1_000_000_000.0
++        if age_s < -0.05:
++            self.node.get_logger().error(
++                f'Latest common TF time is {-age_s:.3f} s in the future')
++            return None
++        if age_s > self.sampling_max_age_s:
++            self.node.get_logger().error(
++                f'Latest common TF time is stale ({age_s:.3f} s old; maximum '
++                f'{self.sampling_max_age_s:.3f} s)')
++            return None
++
++        common_time = Time(
++            nanoseconds=common_nanoseconds,
++            clock_type=self.node.get_clock().clock_type,
++        )
++        return self._lookup_transforms_at(common_time)
++
++    def _get_transforms(self, time: Optional[rclpy.time.Time] = None) -> Sample | None:
++        """
++        Samples the transforms at the given time.
++        """
++        if time is not None:
++            return self._lookup_transforms_at(time)
++        if self.sampling_sync_mode == 'latest_common':
++            return self._get_latest_common_transforms()
++        sample_time = self.node.get_clock().now() - rclpy.time.Duration(
++            seconds=self.sampling_time_offset_s)
++        return self._lookup_transforms_at(sample_time)
++
+@@ -127,0 +230,3 @@ class HandeyeSampler:
++                self.node.get_logger().error(
++                    'Sample rejected: synchronized robot/tracking transforms '
++                    'are unavailable or stale')
+@@ -135 +240,3 @@ class HandeyeSampler:
+-        except:
++        except Exception as e:
++            self.node.get_logger().error(
++                f'Sample rejected by an unexpected error: {e}')
+diff --git a/easy_handeye2/resource/rqt_handeye.ui b/easy_handeye2/resource/rqt_handeye.ui
+index 0ddd168..8766c30 100644
+--- a/easy_handeye2/resource/rqt_handeye.ui
++++ b/easy_handeye2/resource/rqt_handeye.ui
+@@ -42 +42 @@
+-           <string>Save</string>
++           <string>Save Calibration + Samples</string>

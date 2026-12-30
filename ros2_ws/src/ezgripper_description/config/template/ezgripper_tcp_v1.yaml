@@ -1,0 +1,9 @@
+# Shape placeholder for initial TF capture. The TCP guard rejects this file.
+schema_version: 1
+calibration:
+  state: uncalibrated
+  sample_count: 0
+transform:
+  translation: {x: 0.0, y: 0.0, z: 0.0}
+  rotation_xyzw: {x: 0.0, y: 0.0, z: 0.0, w: 1.0}
+  rotation_rpy_rad: {roll: 0.0, pitch: 0.0, yaw: 0.0}

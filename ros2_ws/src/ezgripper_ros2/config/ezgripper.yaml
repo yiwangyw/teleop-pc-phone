@@ -1,0 +1,24 @@
+ezgripper:
+  ros__parameters:
+    # Direct USB-to-RS485 connection on the ROS PC.
+    port: /dev/ttyUSB0
+    baudrate: 57600
+    servo_ids: [1]
+    gripper_name: ezgripper
+
+    # Native EZGripper units: percent open and percent rated effort.
+    default_effort_percent: 50.0
+    # Percent of full travel per second; 25 gives roughly a four-second stroke.
+    # Applies to opening and closing. Restart the node after changing it.
+    motion_speed_percent_per_s: 25.0
+    open_position_percent: 100.0
+    close_position_percent: 0.0
+    position_tolerance_percent: 2.0
+
+    # Used only to present the standard GripperCommand action in SI units.
+    max_width_m: 0.145
+    rated_force_newtons: 35.0
+    state_publish_hz: 5.0
+
+    # Calibration physically closes the fingers, so require an explicit service call.
+    calibrate_on_start: false

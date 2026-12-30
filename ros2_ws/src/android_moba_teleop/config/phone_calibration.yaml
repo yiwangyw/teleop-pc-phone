@@ -1,0 +1,24 @@
+phone_apriltag_tracker:
+  ros__parameters:
+    bind_host: 0.0.0.0
+    port: 8766
+    certificate_file: project://.secrets/android_moba_teleop/server.crt
+    private_key_file: project://.secrets/android_moba_teleop/server.key
+    auth_token_file: project://.secrets/android_moba_teleop/operator.token
+    physical_camera_id: "0"
+    # Legacy/requested values only. Intrinsic capture locks to the authenticated
+    # phone's actual CameraX output; tracking uses the size stored in intrinsics_file.
+    frame_width: 1920
+    frame_height: 1080
+    processing_hz: 15.0
+    max_jpeg_bytes: 4194304
+    capture_only: false
+    intrinsic_capture_directory: project://calibration/android_phone/intrinsic_photos
+    intrinsics_file: project://calibration/android_phone/android_phone_intrinsics.yaml
+    camera_frame: android_phone_camera_optical_frame
+    tag_frame: tag_0
+    tag_family: tag36h11
+    tag_id: 0
+    tag_size_m: 0.080
+    max_reprojection_error_px: 2.0
+    max_detection_age_s: 0.5

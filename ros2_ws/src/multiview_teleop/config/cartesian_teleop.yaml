@@ -1,0 +1,30 @@
+cartesian_teleop:
+  ros__parameters:
+    input_target_topic: /teleop/cartesian_target
+    servo_pose_topic: /teleop/servo_pose_target
+    servo_node: /servo_node
+    joint_state_topic: /joint_states
+    robot_program_running_topic: /io_and_status_controller/robot_program_running
+    speed_slider_service: /io_and_status_controller/set_speed_slider
+    gripper_open_service: /ezgripper/open
+    gripper_close_service: /ezgripper/close
+    tcp_frame_valid_topic: /ezgripper/tcp_frame_valid
+
+    base_frame: base
+    tip_link: ezgripper_tcp
+
+    input_sample_hz: 50.0
+    reference_rate: 100.0
+    pose_update_hz: 50.0
+
+    rolling_window_size: 4
+    target_buffer_delay: 0.04
+    catchup_enter_delay: 0.08
+    catchup_exit_delay: 0.04
+    maximum_command_age: 0.15
+    max_position_lead: 0.02
+    max_orientation_lead: 0.10
+    catchup_rate: 2.0
+
+    joint_state_timeout_s: 0.5
+    require_command_subscriber: true

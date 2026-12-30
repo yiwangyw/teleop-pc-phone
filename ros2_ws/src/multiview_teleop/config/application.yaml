@@ -1,0 +1,36 @@
+active_robot_profile: ur3e
+active_camera_profile: lab_three_rgb
+cartesian_teleop_config: cartesian_teleop.yaml
+
+ui:
+  minimum_width: 1440
+  minimum_height: 900
+  joint_history_seconds: 20
+  joint_plot_update_hz: 20
+  camera_render_hz: 30
+
+control:
+  # Main-camera optical-depth increment; wheel-up moves away from the camera.
+  z_step_m: 0.005
+  # Ignore main-image XY motion inside this radius, in source-image pixels.
+  mouse_xy_deadband_px: 2.0
+  # EMA weight for accepted XY samples: filtered += alpha * (raw - filtered).
+  mouse_xy_filter_alpha: 0.35
+  # Initial UR pendant speed-slider fraction. Allowed range: 0.05 to 1.0.
+  velocity_scale: 0.10
+  rotation_step_deg: 2.0
+  # Multiplies rotation_step_deg. Lower this value for slower keyboard rotation.
+  rotation_speed_scale: 0.5
+  rotation_update_hz: 25
+  # View: pitch/yaw use the selected main camera; roll uses TCP-local Z.
+  rotation_frame: view
+
+keys:
+  roll_negative: Q
+  roll_positive: E
+  pitch_positive: W
+  pitch_negative: S
+  yaw_negative: A
+  yaw_positive: D
+  gripper_close: SPACE
+  gripper_open: TAB

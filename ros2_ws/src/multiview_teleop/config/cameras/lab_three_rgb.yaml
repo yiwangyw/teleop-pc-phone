@@ -1,0 +1,32 @@
+# Bind physical views by serial, independently of Linux /dev/videoN enumeration.
+# Calibration profile names remain front=video6, top=video2, side=video4.
+cameras:
+  - camera_id: front
+    role: front
+    device: /dev/v4l/by-id/REPLACE_FRONT
+    optical_frame: camera_video6_optical_frame
+    width: 1280
+    height: 720
+    fps: 30
+    intrinsics_file: project://calibration/intrinsic/front/camera_video6_intrinsics.yaml
+    handeye_calibration_file: project://calibration/external/output/runtime_home/.ros2/easy_handeye2/calibrations/ur3e_external_video6.calib
+
+  - camera_id: top
+    role: top
+    device: /dev/v4l/by-id/REPLACE_TOP
+    optical_frame: camera_video2_optical_frame
+    width: 640
+    height: 360
+    fps: 30
+    intrinsics_file: project://calibration/intrinsic/top/camera_video2_intrinsics.yaml
+    handeye_calibration_file: project://calibration/external/output/runtime_home/.ros2/easy_handeye2/calibrations/ur3e_external_video2.calib
+
+  - camera_id: side
+    role: side
+    device: /dev/v4l/by-id/REPLACE_SIDE
+    optical_frame: camera_video4_optical_frame
+    width: 640
+    height: 360
+    fps: 30
+    intrinsics_file: project://calibration/intrinsic/side/camera_video4_intrinsics.yaml
+    handeye_calibration_file: project://calibration/external/output/runtime_home/.ros2/easy_handeye2/calibrations/ur3e_external_video4.calib
